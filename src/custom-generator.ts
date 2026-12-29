@@ -149,6 +149,7 @@ const custom = {
       tools: [
         "minecraft:wooden_pickaxe",
         "minecraft:stone_pickaxe",
+        "minecraft:copper_pickaxe",
         "minecraft:iron_pickaxe",
         "minecraft:golden_pickaxe",
         "minecraft:diamond_pickaxe",
