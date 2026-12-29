@@ -40,7 +40,8 @@ function Generator(
     dimension.getBlock({ x: location.x, y: location.y, z: location.z - 1 }),
     dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
     dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
-  ].filter((block) => block !== undefined);
+  ];
+  if (locations.some((block) => !block)) return;
 
   const Water = ["minecraft:flowing_water", "minecraft:water"];
   const Lava = ["minecraft:flowing_lava", "minecraft:lava"];
