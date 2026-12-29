@@ -52,6 +52,7 @@ function Generator(
 
   customGenerator.generators.forEach((generator, i) => {
     if (
+      customGenerator.enable &&
       customGeneratorID < 0 &&
       generator.left_block &&
       Array.isArray(generator.left_block) &&
