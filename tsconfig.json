@@ -2,8 +2,8 @@
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
-    "moduleResolution": "node",
-    "esModuleInterop": true,
+    "moduleResolution": "bundler",
+    "rootDir": "./src",
     "outDir": "scripts"
   }
 }
