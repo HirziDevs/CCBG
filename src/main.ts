@@ -282,11 +282,10 @@ function Generator(
 
       if (
         generatorType === 0 &&
-        player.getGameMode() === "survival" &&
-        tool &&
+        player.getGameMode() === GameMode.Survival &&
         customGenerator.generators[customGeneratorID]?.tools?.length > 0 &&
         !customGenerator.generators[customGeneratorID].tools.includes(
-          tool.type.id
+          tool?.typeId
         )
       )
         return;
@@ -299,6 +298,15 @@ function Generator(
       )
         return;
     }
+
+    if (
+      generatorType === 0 &&
+      !isCustomGenerator &&
+      player.getGameMode() === GameMode.Survival &&
+      config.tools.length > 0 &&
+      !config.tools.includes(tool?.typeId)
+    )
+      return;
 
     if (generatorType === 0) {
       if (tags.length > 0) {
