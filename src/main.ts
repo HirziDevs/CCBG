@@ -9,7 +9,7 @@ A Custom Cobblestone and Basalt Generator By @HirziDevs
 Documentation : https://ccbg.znproject.my.id
 Discord		    : https://discord.znproject.my.id
 */
-import { system, world, MinecraftDimensionTypes } from "@minecraft/server";
+import { system, world, GameMode } from "@minecraft/server";
 import type { Block, Player, ItemStack } from "@minecraft/server";
 import config from "./config";
 import customGenerator from "./custom-generator";
@@ -209,13 +209,13 @@ function Generator(
 
     if (config.enablePerDimensionGenerator && !isCustomGenerator) {
       switch (dimension.id) {
-        case MinecraftDimensionTypes.overworld:
+        case "minecraft:overworld":
           blocks = config.overworld;
           break;
-        case MinecraftDimensionTypes.nether:
+        case "minecraft:nether":
           blocks = config.nether;
           break;
-        case MinecraftDimensionTypes.theEnd:
+        case "minecraft:the_end":
           blocks = config.the_end;
           break;
       }
@@ -336,7 +336,7 @@ function Generator(
         if (config.teleportItemAndXP) {
           if (
             player &&
-            player.getGameMode() === "survival" &&
+            player.getGameMode() === GameMode.Survival &&
             locations[5].type.id !== "minecraft:hopper" &&
             dimension.getEntities({
               location: location,
@@ -348,7 +348,7 @@ function Generator(
               `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`
             );
 
-          if (player && player.getGameMode() === "survival")
+          if (player && player.getGameMode() === GameMode.Survival)
             dimension.runCommand(
               `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`
             );

@@ -7,7 +7,7 @@
 		"cleanWin": "del /s /q scripts",
 		"clean": "rm -rf scripts",
 		"build": "tsc --build",
-		"watch": "tsx --watch"
+		"watch": "tsc --watch"
 	},
 	"type": "module",
 	"keywords": [
@@ -22,7 +22,7 @@
 	"author": "HirziDevs",
 	"license": "MIT",
 	"dependencies": {
-		"@minecraft/server": "^1.18.0-beta.1.21.60-preview.24"
+		"@minecraft/server": "2.12.0"
 	},
 	"devDependencies": {
 		"ts-node": "^10.9.2",
