@@ -82,8 +82,6 @@ function Generator(
       )
         isCustomGenerator = true;
 
-      console.log(locations[0].isWaterlogged);
-
       if (
         generator.left_block.includes("WATERLOGGED") &&
         locations[0].isWaterlogged &&
