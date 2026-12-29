@@ -14,6 +14,15 @@ import type { Block, Player, ItemStack } from "@minecraft/server";
 import config from "./config";
 import customGenerator from "./custom-generator";
 
+function pickWeighted(entries: { identifier: string; chance: number }[]) {
+  let roll = Math.random() * entries.reduce((total, entry) => total + entry.chance, 0);
+  for (const entry of entries) {
+    roll -= entry.chance;
+    if (roll < 0) return entry.identifier.toLowerCase();
+  }
+  return entries[entries.length - 1].identifier.toLowerCase();
+}
+
 function Generator(
   generatorType: number,
   generatorBlock: Block,
@@ -306,24 +315,7 @@ function Generator(
     }
 
     if (blocks.length > 0) {
-      let blockChances = 0;
-      let totalBlockChances = blocks.reduce(
-        (total, block) => total + block.chance,
-        0
-      );
-      let selectedBlock: string | number = blocks[0].chance;
-
-      for (const block of blocks) {
-        blockChances += block.chance;
-        if (Math.random() * totalBlockChances < blockChances) {
-          selectedBlock = block.chance;
-          break;
-        }
-      }
-
-      selectedBlock = blocks.filter((block) => block.chance === selectedBlock)[
-        Math.floor(Math.random() * blocks.filter((block) => block.chance === selectedBlock).length)
-      ].identifier.toLowerCase();
+      const selectedBlock = pickWeighted(blocks);
 
       config.delay = config.delay < 0 ? 0.1 : config.delay;
       let itemLocation = location.y;
@@ -382,21 +374,7 @@ function Generator(
           mobs = customGenerator.generators[customGeneratorID].mobs;
 
         if (mobs.length > 0) {
-          let mobChances = 0;
-          let totalMobChances = mobs.reduce((total, mob) => total + mob.chance, 0);
-          let selectedMob: string | number = mobs[0].chance;
-
-          for (const mob of mobs) {
-            mobChances += mob.chance;
-            if (Math.random() * totalMobChances < mobChances) {
-              selectedMob = mob.chance;
-              break;
-            }
-          }
-
-          selectedMob = mobs.filter((mob) => mob.chance === selectedMob)[
-            Math.floor(Math.random() * mobs.filter((mob) => mob.chance === selectedMob).length)
-          ].identifier.toLowerCase();
+          const selectedMob = pickWeighted(mobs);
 
           system.runTimeout(() => {
             if (selectedMob !== "nothing")
