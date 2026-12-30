@@ -9,10 +9,10 @@
 		"license": "MIT"
 	},
 	"header": {
-		"name": "§eCCBG §d[1.3.0]§f",
+		"name": "§eCCBG §d[1.4.0]§f",
 		"description": "Customize your Cobblestone and Basalt Generator!\nAddons By: §bHirziDevs§f\nContributor: §bHexaa Scoooolzs§f",
 		"uuid": "15c4dbf1-0871-42e5-8b04-114daa5b7ab4",
-		"version": [ 1, 3, 0 ],
+		"version": [ 1, 4, 0 ],
 		"min_engine_version": [ 1, 26, 70 ]
 	},
 	"modules": [
