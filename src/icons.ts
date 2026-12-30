@@ -12,7 +12,7 @@ export const icons = {
   basalt: block("basalt_side"),
   dimensions: ui("world_glyph_color_2x"),
   mobs: item("spawn_eggs/spawn_egg_cow"),
-  commands: block("command_block_front"),
+  commands: item("book_writable"),
   reset: ui("refresh_light"),
   back: ui("arrow_left"),
   add: ui("color_plus"),

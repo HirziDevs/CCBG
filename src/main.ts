@@ -298,7 +298,6 @@ function Generator(
 
       if (below.isAir) itemLocation = location.y - 1;
       if (above.isAir) itemLocation = location.y + 1;
-      // if(below.type.id === "minecraft:hopper") itemLocation = location.y - 0.25
 
       system.runTimeout(
         () => {

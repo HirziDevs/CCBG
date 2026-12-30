@@ -71,7 +71,7 @@ export function saveSection(
       sections[section].map((key) => [key, (candidate as any)[key]]),
     ),
   );
-  if (new TextEncoder().encode(json).length > 32767)
+  if (encodeURIComponent(json).replace(/%[0-9A-F]{2}/g, "x").length > 32767)
     return "This section is too large to save (maximum 32,767 bytes).";
   try {
     world.setDynamicProperty(property(section), json);

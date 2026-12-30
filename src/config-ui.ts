@@ -46,6 +46,34 @@ const sectionTitles: Record<ConfigSection, string> = {
   mobs: "Mobs",
   commands: "Commands",
 };
+
+const fieldHelp: Record<string, string> = {
+  cobblestone: "Turns the cobblestone generator on or off.",
+  basalt: "Turns the basalt generator on or off.",
+  delay: "Seconds before a new block appears. Minimum 0.1.",
+  disableGeneratorTag: "The tag that disables the generator.",
+  teleportItemAndXP: "Moves dropped items and XP to the player.",
+  player: "Regenerate blocks broken by players.",
+  explosion: "Regenerate blocks destroyed by explosions.",
+  piston: "Regenerate blocks moved by pistons.",
+  enableParticle: "Show a particle when a block is generated.",
+  particle: "ID of the particle to show.",
+  enableSound: "Play a sound when a block is generated.",
+  sound: "ID of the sound to play.",
+  noPermissionSound: "Sound for a player who isn't allowed to use it.",
+};
+const sectionHelp: Record<ConfigSection, string> = {
+  general: "Which generators run and how fast.",
+  events: "What makes a generator refill.",
+  effects: "Particles and sounds.",
+  access: "Who can use generators. Empty lists mean everyone.",
+  tools: "Tools that work on generators. Empty means any tool.",
+  cobblestoneBlocks: "What cobblestone generators can produce. A higher weight is more common.",
+  basaltBlocks: "What basalt generators can produce. A higher weight is more common.",
+  dimensions: "Separate block chances for each dimension.",
+  mobs: "Chance to summon a mob when a block is generated.",
+  commands: "Run a command when a certain block is generated. * means any block.",
+};
 const listTitles: Record<string, string> = {
   tags: "Required tags",
   players: "Allowed players",
@@ -58,7 +86,6 @@ const listTitles: Record<string, string> = {
   mobs: "Weighted mobs",
   commands: "Block commands",
 };
-const ui = (name: string) => `textures/ui/${name}`;
 const arr = (key: string): any[] => (config as any)[key];
 const retries = new WeakMap<Player, number>();
 function schedule(player: Player, task: () => void, tries = 0): void {
@@ -94,54 +121,36 @@ const sectionIcons: Record<ConfigSection, string> = {
   commands: icons.commands,
 };
 const state = (on: boolean) => (on ? "§2On" : "§4Off");
-const count = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
-function summary(section: ConfigSection): string {
-  switch (section) {
-    case "general":
-      return `§8Cobblestone ${state(config.cobblestone)}§8, basalt ${state(config.basalt)}`;
-    case "events":
-      return `§8${[config.player, config.explosion, config.piston].filter(Boolean).length} of 3 on`;
-    case "effects":
-      return `§8Particles ${state(config.enableParticle)}§8, sound ${state(config.enableSound)}`;
-    case "access":
-      return `§8${count(config.tags.length, "tag")}, ${count(config.players.length, "player")}`;
-    case "tools":
-      return `§8${count(config.tools.length, "tool")}`;
-    case "cobblestoneBlocks":
-      return `§8${count(config.cobblestoneGeneratorblocks.length, "block")}`;
-    case "basaltBlocks":
-      return `§8${count(config.basaltGeneratorblocks.length, "block")}`;
-    case "dimensions":
-      return state(config.enablePerDimensionGenerator);
-    case "mobs":
-      return `${state(config.enableSummonMobs)}§8, ${count(config.mobs.length, "entry", "entries")}`;
-    case "commands":
-      return `${state(config.enableCommands)}§8, ${count(config.commands.length, "command")}`;
-  }
-}
-const groups: [string, ConfigSection[]][] = [
-  ["Generator", ["general", "cobblestoneBlocks", "basaltBlocks", "dimensions"]],
-  ["Rules", ["events", "tools", "access"]],
-  ["Extras", ["effects", "mobs", "commands"]],
+const groups: {
+  title: string;
+  hint: string;
+  icon: string;
+  members: ConfigSection[];
+}[] = [
+  {
+    title: "Generator",
+    hint: "Basics and block chances",
+    icon: icons.cobblestone,
+    members: ["general", "cobblestoneBlocks", "basaltBlocks", "dimensions"],
+  },
+  {
+    title: "Rules",
+    hint: "Events, tools and access",
+    icon: icons.access,
+    members: ["events", "tools", "access"],
+  },
+  {
+    title: "Extras",
+    hint: "Effects, mobs and commands",
+    icon: icons.effects,
+    members: ["effects", "mobs", "commands"],
+  },
 ];
-function showMain(player: Player): void {
-  loadConfig();
-  const form = new ActionFormData().title("CCBG settings");
-  const actions: (() => void)[] = [];
-  for (const [heading, members] of groups) {
-    form.header(heading);
-    for (const section of members) {
-      form.button(
-        `${sectionTitle(section)}\n${summary(section)}`,
-        sectionIcons[section],
-      );
-      actions.push(() => showSection(player, section));
-    }
-  }
-  form.divider();
-  form.button("Reset to defaults", icons.reset);
-  actions.push(() => resetMenu(player));
+function showMenu(
+  player: Player,
+  form: ActionFormData,
+  actions: (() => void)[],
+): void {
   form
     .show(player)
     .then((r) => {
@@ -151,15 +160,35 @@ function showMain(player: Player): void {
     })
     .catch(() => retryMain(player));
 }
-const fieldIcons: Record<string, string> = {
-  cobblestone: icons.cobblestone,
-  basalt: icons.basalt,
-  delay: icons.timer,
-  disableGeneratorTag: icons.tag,
-  particle: ui("particles"),
-  sound: ui("sound_glyph_color_2x"),
-  noPermissionSound: ui("sound_glyph_color_2x"),
-};
+function showMain(player: Player): void {
+  loadConfig();
+  const form = new ActionFormData().title("CCBG settings");
+  const actions: (() => void)[] = [];
+  for (const group of groups) {
+    form.button(`${group.title}\n§8${group.hint}`, group.icon);
+    actions.push(() => showGroup(player, group.members[0]!));
+  }
+  form.divider();
+  form.button("Reset to defaults", icons.reset);
+  actions.push(() => resetMenu(player));
+  showMenu(player, form, actions);
+}
+
+function showGroup(player: Player, member: ConfigSection, notice = ""): void {
+  const group = groups.find((g) => g.members.includes(member))!;
+  const form = new ActionFormData().title(group.title);
+  form.body(group.hint);
+  if (notice) form.label(notice);
+  const actions: (() => void)[] = [];
+  for (const section of group.members) {
+    form.button(sectionTitle(section), sectionIcons[section]);
+    actions.push(() => showSection(player, section));
+  }
+  form.divider();
+  form.button("Back", icons.back);
+  actions.push(() => showMain(player));
+  showMenu(player, form, actions);
+}
 const listIcons: Record<string, string> = {
   tags: icons.tag,
   players: icons.player,
@@ -172,45 +201,49 @@ const listIcons: Record<string, string> = {
   mobs: icons.mobs,
   commands: icons.commands,
 };
+const keysOf = (section: ConfigSection) => sections[section].map(String);
+const isList = (key: string) => Array.isArray((config as any)[key]);
+
+const isSingleList = (section: ConfigSection) => {
+  const keys = keysOf(section);
+  return keys.length === 1 && isList(keys[0]!);
+};
 function showSection(
   player: Player,
   section: ConfigSection,
   notice = "",
 ): void {
+  const keys = keysOf(section);
+  if (isSingleList(section))
+    return listMenu(player, section, keys[0]!, notice);
+  if (!keys.some(isList)) return editFields(player, section);
   const form = new ActionFormData().title(sectionTitle(section));
+  form.body(sectionHelp[section]);
   if (notice) form.label(notice);
   const actions: (() => void)[] = [];
-  const keys = sections[section].map(String);
-  for (const key of keys.filter((k) => !Array.isArray((config as any)[k]))) {
-    const value = (config as any)[key];
-    const isToggle = typeof value === "boolean";
-    form.button(
-      `${fieldLabels[key] ?? key}\n${isToggle ? state(value) : `§8${value}`}`,
-      isToggle
-        ? value
-          ? icons.on
-          : icons.off
-        : (fieldIcons[key] ?? icons.edit),
-    );
-    actions.push(() => editScalar(player, section, key));
-  }
-  for (const key of keys.filter((k) => Array.isArray((config as any)[k]))) {
-    form.button(
-      `${listTitle(key)}\n§8${count(arr(key).length, "entry", "entries")}`,
-      listIcons[key],
-    );
-    actions.push(() => listMenu(player, section, key));
+  for (const key of keys) {
+    if (isList(key)) {
+      form.button(
+        `${listTitle(key)} §8(${arr(key).length})`,
+        listIcons[key],
+      );
+      actions.push(() => listMenu(player, section, key));
+    } else {
+      const on = (config as any)[key] as boolean;
+      form.button(
+        `${fieldLabels[key] ?? key}: ${state(on)}`,
+        on ? icons.on : icons.off,
+      );
+      actions.push(() => {
+        const error = saveSection(section, { [key]: !on } as Partial<Config>);
+        showSection(player, section, error ? `§c${error}` : "");
+      });
+    }
   }
   form.divider();
   form.button("Back", icons.back);
-  actions.push(() => showMain(player));
-  form
-    .show(player)
-    .then((r) => {
-      if (r.canceled || r.selection === undefined) return;
-      actions[r.selection]?.();
-    })
-    .catch(() => retryMain(player));
+  actions.push(() => showGroup(player, section));
+  showMenu(player, form, actions);
 }
 function sectionTitle(s: ConfigSection): string {
   return sectionTitles[s];
@@ -218,38 +251,47 @@ function sectionTitle(s: ConfigSection): string {
 function listTitle(key: string): string {
   return listTitles[key] ?? key;
 }
-function editScalar(player: Player, section: ConfigSection, key: string): void {
-  const value = (config as any)[key];
-  const form = new ModalFormData().title(fieldLabels[key] ?? key);
-  if (typeof value === "boolean")
-    form.toggle("Enabled", { defaultValue: value });
-  else
-    form.textField(fieldLabels[key] ?? key, "Enter a value", {
-      defaultValue: String(value),
-    });
+
+function editFields(player: Player, section: ConfigSection): void {
+  const keys = keysOf(section);
+  const form = new ModalFormData().title(sectionTitle(section));
+  for (const key of keys) {
+    const value = (config as any)[key];
+    const label = fieldLabels[key] ?? key;
+    if (typeof value === "boolean")
+      form.toggle(label, { defaultValue: value, tooltip: fieldHelp[key]! });
+    else
+      form.textField(label, "Enter a value", {
+        defaultValue: String(value),
+        tooltip: fieldHelp[key]!,
+      });
+  }
   form.submitButton("Save");
   form
     .show(player)
     .then((r) => {
-      if (r.canceled || !r.formValues) return showSection(player, section);
-      const raw: any = r.formValues[0];
-      let next: any = raw;
-      if (key === "delay") {
-        next = Number(raw);
-        if (!Number.isFinite(next) || next < 0.1)
-          return showSection(
+      if (r.canceled || !r.formValues) return showGroup(player, section);
+      const next: Record<string, unknown> = {};
+      for (const [i, key] of keys.entries()) {
+        let value: unknown = r.formValues[i];
+        if (key === "delay") {
+          value = Number(value);
+          if (!Number.isFinite(value) || (value as number) < 0.1)
+            return showGroup(
+              player,
+              section,
+              "§cNot saved. Delay must be at least 0.1 seconds.",
+            );
+        } else if (typeof value === "string" && !value.trim())
+          return showGroup(
             player,
             section,
-            "§cDelay must be a number of at least 0.1 seconds.",
+            `§cNot saved. ${fieldLabels[key] ?? key} cannot be empty.`,
           );
+        next[key] = value;
       }
-      if (
-        ["particle", "sound", "noPermissionSound"].includes(key) &&
-        !String(raw).trim()
-      )
-        return showSection(player, section, "§cValue cannot be empty.");
-      const error = saveSection(section, { [key]: next } as Partial<Config>);
-      showSection(player, section, error ? `§c${error}` : "§aSaved.");
+      const error = saveSection(section, next as Partial<Config>);
+      showGroup(player, section, error ? `§c${error}` : "§aSaved.");
     })
     .catch(() => retryMain(player));
 }
@@ -285,12 +327,9 @@ function listMenu(
 ): void {
   const entries = arr(key);
   const form = new ActionFormData().title(listTitle(key));
+  form.body(sectionHelp[section]);
   if (notice) form.label(notice);
-  form.label(
-    entries.length
-      ? "Select an entry to edit or remove it."
-      : "Nothing here yet. Add the first entry.",
-  );
+  if (!entries.length) form.label("Nothing here yet.");
   entries.forEach((entry) =>
     form.button(entryText(key, entry).slice(0, 240), entryIcon(key, entry)),
   );
@@ -305,7 +344,8 @@ function listMenu(
         return entryMenu(player, section, key, r.selection);
       if (r.selection === entries.length)
         return editEntry(player, section, key);
-      showSection(player, section);
+      if (isSingleList(section)) showGroup(player, section);
+      else showSection(player, section);
     })
     .catch(() => retryMain(player));
 }
