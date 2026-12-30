@@ -33,19 +33,19 @@ jobs:
       - name: Create ZIP file
         run: |
           echo "📚 Creating ZIP file (excluding node_modules and other ZIP files)"
-          zip -r CCBG_${{ github.event.release.tag_name }}.zip . -x "node_modules/*" ".git/*" "src/*" ".github/*" "tsconfig.json" "README.md" "package.json" "package-lock.json" ".gitignore" "*.zip"
+          zip -r "CCBG_${{ github.event.release.tag_name }}.zip" . -x "node_modules/*" ".git/*" "src/*" ".github/*" "tsconfig.json" "README.md" "package.json" "package-lock.json" ".gitignore" "*.zip"
 
           echo "✨ Done!"
 
       - name: Create MC Pack file
         run: |
           echo "📚 Packaging to .mcpack from MC Pack File"
-          cp CCBG_${{ github.event.release.tag_name }}.zip CCBG_${{ github.event.release.tag_name }}.mcpack
+          cp "CCBG_${{ github.event.release.tag_name }}.zip" "CCBG_${{ github.event.release.tag_name }}.mcpack"
 
           echo "✨ Done!"
 
       - name: Create MC Addon file
-        run: cp CCBG_${{ github.event.release.tag_name }}.mcpack CCBG_${{ github.event.release.tag_name }}.mcaddon
+        run: cp "CCBG_${{ github.event.release.tag_name }}.mcpack" "CCBG_${{ github.event.release.tag_name }}.mcaddon"
 
       - name: Create release assets
         uses: softprops/action-gh-release@v2
@@ -56,3 +56,41 @@ jobs:
             CCBG_${{ github.event.release.tag_name }}.mcpack
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CF_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CF_GAME_VERSION_IDS: ${{ vars.CURSEFORGE_GAME_VERSION_IDS }}
+          CF_HOST: ${{ vars.CURSEFORGE_HOST || 'minecraft-bedrock.curseforge.com' }}
+          TAG: ${{ github.event.release.tag_name }}
+          CHANGELOG: ${{ github.event.release.body }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          : "${CF_API_TOKEN:?Missing secret CURSEFORGE_TOKEN}"
+          : "${CF_PROJECT_ID:?Missing variable CURSEFORGE_PROJECT_ID}"
+
+          # No fixed IDs set: use the newest version CurseForge lists
+          if [ -z "$CF_GAME_VERSION_IDS" ]; then
+            VERSIONS=$(curl --fail-with-body -sS -H "X-Api-Token: $CF_API_TOKEN" "https://$CF_HOST/api/game/versions")
+            LATEST=$(echo "$VERSIONS" | jq -c '[.[] | select(.name | test("^[0-9]+([.][0-9]+)*$"))] | max_by(.name | split(".") | map(tonumber))')
+            CF_GAME_VERSION_IDS=$(echo "$LATEST" | jq -er '.id')
+            echo "Using game version $(echo "$LATEST" | jq -r '.name') (ID $CF_GAME_VERSION_IDS)"
+          fi
+
+          RELEASE_TYPE=release
+          if [ "$PRERELEASE" = "true" ]; then RELEASE_TYPE=beta; fi
+
+          jq -n \
+            --arg changelog "${CHANGELOG:-Release $TAG}" \
+            --arg name "CCBG $TAG" \
+            --arg type "$RELEASE_TYPE" \
+            --argjson versions "[$CF_GAME_VERSION_IDS]" \
+            '{changelog: $changelog, changelogType: "markdown", displayName: $name, gameVersions: $versions, releaseType: $type}' \
+            > "$RUNNER_TEMP/metadata.json"
+
+          curl --fail-with-body -sS \
+            -H "X-Api-Token: $CF_API_TOKEN" \
+            -F "metadata=<$RUNNER_TEMP/metadata.json" \
+            -F "file=@CCBG_$TAG.mcaddon" \
+            "https://$CF_HOST/api/projects/$CF_PROJECT_ID/upload-file"
