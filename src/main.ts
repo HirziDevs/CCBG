@@ -1,26 +1,19 @@
-/* 
- ______     ______     ______     ______    
-/\  ___\   /\  ___\   /\  == \   /\  ___\   
-\ \ \____  \ \ \____  \ \  __<   \ \ \__ \  
- \ \_____\  \ \_____\  \ \_____\  \ \_____\ 
-  \/_____/   \/_____/   \/_____/   \/_____/ 
-                                                
-A Custom Cobblestone and Basalt Generator By @HirziDevs
-Documentation : https://ccbg.znproject.my.id
-Discord		    : https://discord.znproject.my.id
-*/
 import { system, world, GameMode } from "@minecraft/server";
 import type { Block, Player, ItemStack } from "@minecraft/server";
-import config from "./config";
+import config from "./config-store";
 import customGenerator from "./custom-generator";
+import { registerConfigCommand } from "./config-ui";
+
+registerConfigCommand();
 
 function pickWeighted(entries: { identifier: string; chance: number }[]) {
-  let roll = Math.random() * entries.reduce((total, entry) => total + entry.chance, 0);
+  let roll =
+    Math.random() * entries.reduce((total, entry) => total + entry.chance, 0);
   for (const entry of entries) {
     roll -= entry.chance;
     if (roll < 0) return entry.identifier.toLowerCase();
   }
-  return entries[entries.length - 1].identifier.toLowerCase();
+  return (entries[entries.length - 1]?.identifier.toLowerCase() ?? "minecraft:air");
 }
 
 function Generator(
@@ -28,9 +21,15 @@ function Generator(
   generatorBlock: Block,
   player?: Player,
   tool?: ItemStack,
-  previousBlock?: string
+  previousBlock?: string,
 ) {
-  if (generatorType === 0 && config.disableGeneratorTag && player.hasTag(config.disableGeneratorTag)) return;
+  if (generatorType === 0 && !player) return;
+  if (
+    generatorType === 0 &&
+    config.disableGeneratorTag &&
+    player?.hasTag(config.disableGeneratorTag)
+  )
+    return;
   const { dimension, location } = generatorBlock;
 
   const locations = [
@@ -41,7 +40,8 @@ function Generator(
     dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
     dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
   ];
-  if (locations.some((block) => !block)) return;
+  const [east, west, south, north, above, below] = locations;
+  if (!east || !west || !south || !north || !above || !below) return;
 
   const Water = ["minecraft:flowing_water", "minecraft:water"];
   const Lava = ["minecraft:flowing_lava", "minecraft:lava"];
@@ -62,73 +62,73 @@ function Generator(
       generator.right_block.length > 0
     ) {
       if (
-        generator.left_block.includes(locations[0].type.id) &&
-        generator.right_block.includes(locations[1].type.id)
+        generator.left_block.includes(east.type.id) &&
+        generator.right_block.includes(west.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[1].type.id) &&
-        generator.right_block.includes(locations[0].type.id)
+        generator.left_block.includes(west.type.id) &&
+        generator.right_block.includes(east.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[2].type.id) &&
-        generator.right_block.includes(locations[3].type.id)
+        generator.left_block.includes(south.type.id) &&
+        generator.right_block.includes(north.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[3].type.id) &&
-        generator.right_block.includes(locations[2].type.id)
-      )
-        isCustomGenerator = true;
-
-      if (
-        generator.left_block.includes("WATERLOGGED") &&
-        locations[0].isWaterlogged &&
-        generator.right_block.includes(locations[1].type.id)
-      )
-        isCustomGenerator = true;
-      if (
-        generator.left_block.includes("WATERLOGGED") &&
-        locations[1].isWaterlogged &&
-        generator.right_block.includes(locations[0].type.id)
-      )
-        isCustomGenerator = true;
-      if (
-        generator.left_block.includes("WATERLOGGED") &&
-        locations[2].isWaterlogged &&
-        generator.right_block.includes(locations[3].type.id)
-      )
-        isCustomGenerator = true;
-      if (
-        generator.left_block.includes("WATERLOGGED") &&
-        locations[3].isWaterlogged &&
-        generator.right_block.includes(locations[2].type.id)
+        generator.left_block.includes(north.type.id) &&
+        generator.right_block.includes(south.type.id)
       )
         isCustomGenerator = true;
 
       if (
-        generator.left_block.includes(locations[0].type.id) &&
-        generator.right_block.includes("WATERLOGGED") &&
-        locations[1].isWaterlogged
+        generator.left_block.includes("WATERLOGGED") &&
+        east.isWaterlogged &&
+        generator.right_block.includes(west.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[1].type.id) &&
-        generator.right_block.includes("WATERLOGGED") &&
-        locations[0].isWaterlogged
+        generator.left_block.includes("WATERLOGGED") &&
+        west.isWaterlogged &&
+        generator.right_block.includes(east.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[2].type.id) &&
-        generator.right_block.includes("WATERLOGGED") &&
-        locations[3].isWaterlogged
+        generator.left_block.includes("WATERLOGGED") &&
+        south.isWaterlogged &&
+        generator.right_block.includes(north.type.id)
       )
         isCustomGenerator = true;
       if (
-        generator.left_block.includes(locations[3].type.id) &&
+        generator.left_block.includes("WATERLOGGED") &&
+        north.isWaterlogged &&
+        generator.right_block.includes(south.type.id)
+      )
+        isCustomGenerator = true;
+
+      if (
+        generator.left_block.includes(east.type.id) &&
         generator.right_block.includes("WATERLOGGED") &&
-        locations[2].isWaterlogged
+        west.isWaterlogged
+      )
+        isCustomGenerator = true;
+      if (
+        generator.left_block.includes(west.type.id) &&
+        generator.right_block.includes("WATERLOGGED") &&
+        east.isWaterlogged
+      )
+        isCustomGenerator = true;
+      if (
+        generator.left_block.includes(south.type.id) &&
+        generator.right_block.includes("WATERLOGGED") &&
+        north.isWaterlogged
+      )
+        isCustomGenerator = true;
+      if (
+        generator.left_block.includes(north.type.id) &&
+        generator.right_block.includes("WATERLOGGED") &&
+        south.isWaterlogged
       )
         isCustomGenerator = true;
 
@@ -136,7 +136,7 @@ function Generator(
         generator.under_block &&
         Array.isArray(generator.under_block) &&
         generator.under_block.length > 0 &&
-        !generator.under_block.includes(locations[5].type.id)
+        !generator.under_block.includes(below.type.id)
       )
         isCustomGenerator = false;
 
@@ -144,58 +144,34 @@ function Generator(
     }
   });
 
-  if (
-    Water.includes(locations[0].type.id) &&
-    Lava.includes(locations[1].type.id)
-  )
+  if (Water.includes(east.type.id) && Lava.includes(west.type.id))
     isCobblestoneGenerator = true;
-  if (
-    Water.includes(locations[1].type.id) &&
-    Lava.includes(locations[0].type.id)
-  )
+  if (Water.includes(west.type.id) && Lava.includes(east.type.id))
     isCobblestoneGenerator = true;
-  if (
-    Water.includes(locations[2].type.id) &&
-    Lava.includes(locations[3].type.id)
-  )
+  if (Water.includes(south.type.id) && Lava.includes(north.type.id))
     isCobblestoneGenerator = true;
-  if (
-    Water.includes(locations[3].type.id) &&
-    Lava.includes(locations[2].type.id)
-  )
+  if (Water.includes(north.type.id) && Lava.includes(south.type.id))
     isCobblestoneGenerator = true;
 
-  if (locations[0].isWaterlogged && Lava.includes(locations[1].type.id))
+  if (east.isWaterlogged && Lava.includes(west.type.id))
     isCobblestoneGenerator = true;
-  if (locations[1].isWaterlogged && Lava.includes(locations[0].type.id))
+  if (west.isWaterlogged && Lava.includes(east.type.id))
     isCobblestoneGenerator = true;
-  if (locations[2].isWaterlogged && Lava.includes(locations[3].type.id))
+  if (south.isWaterlogged && Lava.includes(north.type.id))
     isCobblestoneGenerator = true;
-  if (locations[3].isWaterlogged && Lava.includes(locations[2].type.id))
+  if (north.isWaterlogged && Lava.includes(south.type.id))
     isCobblestoneGenerator = true;
 
-  if (
-    "minecraft:blue_ice" === locations[0].type.id &&
-    Lava.includes(locations[1].type.id)
-  )
+  if ("minecraft:blue_ice" === east.type.id && Lava.includes(west.type.id))
     isBasaltGenerator = true;
-  if (
-    "minecraft:blue_ice" === locations[1].type.id &&
-    Lava.includes(locations[0].type.id)
-  )
+  if ("minecraft:blue_ice" === west.type.id && Lava.includes(east.type.id))
     isBasaltGenerator = true;
-  if (
-    "minecraft:blue_ice" === locations[2].type.id &&
-    Lava.includes(locations[3].type.id)
-  )
+  if ("minecraft:blue_ice" === south.type.id && Lava.includes(north.type.id))
     isBasaltGenerator = true;
-  if (
-    "minecraft:blue_ice" === locations[3].type.id &&
-    Lava.includes(locations[2].type.id)
-  )
+  if ("minecraft:blue_ice" === north.type.id && Lava.includes(south.type.id))
     isBasaltGenerator = true;
 
-  if (locations[5].type.id !== "minecraft:soul_soil") isBasaltGenerator = false;
+  if (below.type.id !== "minecraft:soul_soil") isBasaltGenerator = false;
 
   if (!dimension.getBlock(location)!.isAir) {
     isCobblestoneGenerator = false;
@@ -204,17 +180,18 @@ function Generator(
   }
 
   if (isCobblestoneGenerator || isBasaltGenerator || isCustomGenerator) {
-    let generator = false
+    let generator = false;
 
-    if (isCustomGenerator && customGenerator.enable) generator = true
-    if (!generator && isCobblestoneGenerator && config.cobblestone) generator = true
-    if (!generator && isBasaltGenerator && config.basalt) generator = true
+    if (isCustomGenerator && customGenerator.enable) generator = true;
+    if (!generator && isCobblestoneGenerator && config.cobblestone)
+      generator = true;
+    if (!generator && isBasaltGenerator && config.basalt) generator = true;
 
     if (!generator) return;
 
-    let blocks = []
-    if (isCobblestoneGenerator) blocks = config.cobblestoneGeneratorblocks
-    else if (isBasaltGenerator) blocks = config.basaltGeneratorblocks
+    let blocks: { identifier: string; chance: number }[] = [];
+    if (isCobblestoneGenerator) blocks = config.cobblestoneGeneratorblocks;
+    else if (isBasaltGenerator) blocks = config.basaltGeneratorblocks;
 
     if (config.enablePerDimensionGenerator && !isCustomGenerator) {
       switch (dimension.id) {
@@ -239,60 +216,53 @@ function Generator(
     let enableSound = config.enableSound;
     let enableCommands = config.enableCommands;
     if (isCustomGenerator && customGenerator.enable) {
-      blocks = customGenerator.generators[customGeneratorID].blocks;
+      const selectedCustom = customGenerator.generators[customGeneratorID];
+      if (!selectedCustom) return;
+      blocks = selectedCustom.blocks;
 
-      if (customGenerator.generators[customGeneratorID].tags)
-        tags = customGenerator.generators[customGeneratorID].tags;
+      if (selectedCustom.tags) tags = selectedCustom.tags;
 
-      if (customGenerator.generators[customGeneratorID].players)
-        players = customGenerator.generators[customGeneratorID].players;
+      if (selectedCustom.players) players = selectedCustom.players;
 
-      if (customGenerator.generators[customGeneratorID].commands) {
+      if (selectedCustom.commands) {
         enableCommands = true;
-        commands = customGenerator.generators[customGeneratorID].commands;
+        commands = selectedCustom.commands;
       }
 
-      if (customGenerator.generators[customGeneratorID].particle) {
+      if (selectedCustom.particle) {
         enableParticle = true;
-        particle = customGenerator.generators[customGeneratorID].particle;
+        particle = selectedCustom.particle;
       }
 
-      if (customGenerator.generators[customGeneratorID].sound) {
+      if (selectedCustom.sound) {
         enableSound = true;
-        sound = customGenerator.generators[customGeneratorID].sound;
+        sound = selectedCustom.sound;
       }
 
-      if (customGenerator.generators[customGeneratorID].events)
+      if (selectedCustom.events)
         switch (generatorType) {
           case 0:
-            if (!customGenerator.generators[customGeneratorID].events.player)
-              return;
+            if (!selectedCustom.events.player) return;
             break;
           case 1:
-            if (!customGenerator.generators[customGeneratorID].events.explosion)
-              return;
+            if (!selectedCustom.events.explosion) return;
             break;
           case 2:
-            if (!customGenerator.generators[customGeneratorID].events.piston)
-              return;
+            if (!selectedCustom.events.piston) return;
             break;
         }
 
       if (
         generatorType === 0 &&
-        player.getGameMode() === GameMode.Survival &&
-        customGenerator.generators[customGeneratorID]?.tools?.length > 0 &&
-        !customGenerator.generators[customGeneratorID].tools.includes(
-          tool?.typeId
-        )
+        player?.getGameMode() === GameMode.Survival &&
+        selectedCustom.tools?.length > 0 &&
+        (!tool?.typeId || !selectedCustom.tools.includes(tool.typeId))
       )
         return;
 
       if (
-        customGenerator.generators[customGeneratorID].dimension?.length > 0 &&
-        !customGenerator.generators[customGeneratorID].dimension.includes(
-          dimension.id
-        )
+        selectedCustom.dimension?.length > 0 &&
+        !selectedCustom.dimension.includes(dimension.id)
       )
         return;
     }
@@ -300,24 +270,23 @@ function Generator(
     if (
       generatorType === 0 &&
       !isCustomGenerator &&
-      player.getGameMode() === GameMode.Survival &&
+      player?.getGameMode() === GameMode.Survival &&
       config.tools.length > 0 &&
-      !config.tools.includes(tool?.typeId)
+      (!tool?.typeId || !config.tools.includes(tool.typeId))
     )
       return;
 
     if (generatorType === 0) {
       if (tags.length > 0) {
         let hasTag = false;
-        for (let i = 0; i < tags.length; i++)
-          if (player.hasTag(tags[i])) hasTag = true;
+        for (const tag of tags) if (player?.hasTag(tag)) hasTag = true;
 
         if (!hasTag && enableSound && config.noPermissionSound)
-          player.playSound(config.noPermissionSound)
+          player?.playSound(config.noPermissionSound);
         if (!hasTag) return;
       }
-      if (players.length > 0 && !players.includes(player.name)) {
-        player.playSound(config.noPermissionSound)
+      if (players.length > 0 && player && !players.includes(player.name)) {
+        player.playSound(config.noPermissionSound);
         return;
       }
     }
@@ -325,106 +294,135 @@ function Generator(
     if (blocks.length > 0) {
       const selectedBlock = pickWeighted(blocks);
 
-      config.delay = config.delay < 0 ? 0.1 : config.delay;
       let itemLocation = location.y;
 
-      if (locations[5].isAir) itemLocation = location.y - 1;
-      if (locations[4].isAir) itemLocation = location.y + 1;
-      // if(locations[5].type.id === "minecraft:hopper") itemLocation = location.y - 0.25
+      if (below.isAir) itemLocation = location.y - 1;
+      if (above.isAir) itemLocation = location.y + 1;
+      // if(below.type.id === "minecraft:hopper") itemLocation = location.y - 0.25
 
-      system.runTimeout(() => {
-        if (config.teleportItemAndXP) {
-          if (
-            player &&
-            player.getGameMode() === GameMode.Survival &&
-            locations[5].type.id !== "minecraft:hopper" &&
-            dimension.getEntities({
-              location: location,
-              maxDistance: 3,
-              type: "minecraft:hopper_minecart",
-            }).length === 0
-          )
-            dimension.runCommand(
-              `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`
-            );
+      system.runTimeout(
+        () => {
+          if (config.teleportItemAndXP) {
+            if (
+              player &&
+              player.getGameMode() === GameMode.Survival &&
+              below.type.id !== "minecraft:hopper" &&
+              dimension.getEntities({
+                location: location,
+                maxDistance: 3,
+                type: "minecraft:hopper_minecart",
+              }).length === 0
+            )
+              dimension.runCommand(
+                `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`,
+              );
 
-          if (player && player.getGameMode() === GameMode.Survival)
-            dimension.runCommand(
-              `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`
-            );
-        }
-
-        if (enableCommands && commands) {
-          for (const command of commands) {
-            if (previousBlock && (command.block === previousBlock || command.block === "*")) dimension.runCommand(command.command.replaceAll("((PLAYER))", player.name));
-            else if (command.block === "*" && !previousBlock) dimension.runCommand(command.command);
+            if (player && player.getGameMode() === GameMode.Survival)
+              dimension.runCommand(
+                `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`,
+              );
           }
-        }
-        if (enableParticle && particle) {
-          dimension.spawnParticle(particle.toLowerCase(), { x: location.x, y: location.y + 1.5, z: location.z });
-          dimension.spawnParticle(particle.toLowerCase(), { x: location.x + 1, y: location.y + 1.5, z: location.z });
-          dimension.spawnParticle(particle.toLowerCase(), { x: location.x + 1, y: location.y + 1.5, z: location.z + 1 });
-          dimension.spawnParticle(particle.toLowerCase(), { x: location.x, y: location.y + 1.5, z: location.z + 1 });
-        }
-        if (enableSound && sound)
-          dimension.playSound(sound.toLowerCase(), location)
-        dimension.runCommand(
-          `setblock ${location.x} ${location.y} ${location.z} ${selectedBlock}`
-        );
-      }, config.delay * 20);
+
+          if (enableCommands && commands) {
+            for (const command of commands) {
+              if (
+                previousBlock &&
+                player &&
+                (command.block === previousBlock || command.block === "*")
+              )
+                dimension.runCommand(
+                  command.command.replaceAll("((PLAYER))", player.name),
+                );
+              else if (command.block === "*" && !previousBlock)
+                dimension.runCommand(command.command);
+            }
+          }
+          if (enableParticle && particle) {
+            dimension.spawnParticle(particle.toLowerCase(), {
+              x: location.x,
+              y: location.y + 1.5,
+              z: location.z,
+            });
+            dimension.spawnParticle(particle.toLowerCase(), {
+              x: location.x + 1,
+              y: location.y + 1.5,
+              z: location.z,
+            });
+            dimension.spawnParticle(particle.toLowerCase(), {
+              x: location.x + 1,
+              y: location.y + 1.5,
+              z: location.z + 1,
+            });
+            dimension.spawnParticle(particle.toLowerCase(), {
+              x: location.x,
+              y: location.y + 1.5,
+              z: location.z + 1,
+            });
+          }
+          if (enableSound && sound)
+            dimension.playSound(sound.toLowerCase(), location);
+          dimension.runCommand(
+            `setblock ${location.x} ${location.y} ${location.z} ${selectedBlock}`,
+          );
+        },
+        Math.max(0.1, config.delay) * 20,
+      );
 
       if (config.enableSummonMobs) {
         let mobs = config.mobs;
-        if (
-          isCustomGenerator &&
-          customGenerator.generators[customGeneratorID].mobs?.length > 0
-        )
-          mobs = customGenerator.generators[customGeneratorID].mobs;
+        const customMobs = isCustomGenerator
+          ? customGenerator.generators[customGeneratorID]?.mobs
+          : undefined;
+        if (customMobs?.length) mobs = customMobs;
 
         if (mobs.length > 0) {
           const selectedMob = pickWeighted(mobs);
 
-          system.runTimeout(() => {
-            if (selectedMob !== "nothing")
-              dimension.runCommand(
-                `summon ${selectedMob} ${location.x} ${location.y + 1} ${location.z}`
-              );
-          }, config.delay * 20 + 5);
+          system.runTimeout(
+            () => {
+              if (selectedMob !== "nothing")
+                dimension.runCommand(
+                  `summon ${selectedMob} ${location.x} ${location.y + 1} ${location.z}`,
+                );
+            },
+            Math.max(0.1, config.delay) * 20 + 5,
+          );
         }
       }
     }
   }
 }
 
-if (config.player !== false)
-  world.beforeEvents.playerBreakBlock.subscribe((event) => {
-    const previousBlock = `${event.block.type.id}`;
+world.beforeEvents.playerBreakBlock.subscribe((event) => {
+  if (!config.player) return;
+  const previousBlock = `${event.block.type.id}`;
 
-    system.runTimeout(() =>
+  system.runTimeout(
+    () =>
       Generator(0, event.block, event.player, event.itemStack, previousBlock),
-      1)
-  });
-
-if (config.explosion !== false)
-  world.afterEvents.blockExplode.subscribe((event) =>
-    Generator(1, event.block)
+    1,
   );
+});
 
-if (config.piston !== false)
-  world.afterEvents.pistonActivate.subscribe((event) => {
-    const { dimension, location } = event.block;
+world.afterEvents.blockExplode.subscribe((event) => {
+  if (config.explosion) Generator(1, event.block);
+});
 
-    const locations = [
-      dimension.getBlock({ x: location.x + 1, y: location.y, z: location.z }),
-      dimension.getBlock({ x: location.x - 1, y: location.y, z: location.z }),
-      dimension.getBlock({ x: location.x, y: location.y, z: location.z + 1 }),
-      dimension.getBlock({ x: location.x, y: location.y, z: location.z - 1 }),
-      dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
-      dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
-    ];
+world.afterEvents.pistonActivate.subscribe((event) => {
+  if (!config.piston) return;
+  const { dimension, location } = event.block;
 
-    for (const block of locations) {
-      if (!block) return;
-      if (block.isAir) Generator(2, block);
-    }
-  });
+  const locations = [
+    dimension.getBlock({ x: location.x + 1, y: location.y, z: location.z }),
+    dimension.getBlock({ x: location.x - 1, y: location.y, z: location.z }),
+    dimension.getBlock({ x: location.x, y: location.y, z: location.z + 1 }),
+    dimension.getBlock({ x: location.x, y: location.y, z: location.z - 1 }),
+    dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
+    dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
+  ];
+
+  for (const block of locations) {
+    if (!block) return;
+    if (block.isAir) Generator(2, block);
+  }
+});

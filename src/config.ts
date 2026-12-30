@@ -106,7 +106,7 @@ const config = {
    * @description
    * Specify the tags that player must have to use the generator
    */
-  tags: [],
+  tags: [] as string[],
 
   /**
    * @title Players
