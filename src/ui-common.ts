@@ -69,6 +69,8 @@ export function validId(
 export type ListKind =
   | "text" // tags and player names
   | "item"
+  | "source" // generator side block, may be WATERLOGGED
+  | "under"
   | "block" // weighted
   | "mob" // weighted
   | "command";
@@ -88,6 +90,7 @@ export type List = {
 function entryIcon(kind: ListKind, entry: any): string {
   if (kind === "item") return toolIcon(entry);
   if (kind === "text") return icons.tag;
+  if (kind === "source" || kind === "under") return blockIcon(entry);
   if (kind === "command") return blockIcon(entry.block);
   return kind === "mob"
     ? mobIcon(entry.identifier)
@@ -96,6 +99,9 @@ function entryIcon(kind: ListKind, entry: any): string {
 function entryText(kind: ListKind, entry: any, entries: any[]): string {
   if (kind === "text") return entry;
   if (kind === "item") return pretty(entry);
+  if (kind === "under") return pretty(entry);
+  if (kind === "source")
+    return entry === "WATERLOGGED" ? "Any waterlogged block" : pretty(entry);
   if (kind === "command")
     return `${entry.block === "*" ? "Any block" : pretty(entry.block)}\n§8${entry.command}`;
   const total = entries.reduce((n, x) => n + Number(x.chance || 0), 0);
@@ -157,8 +163,12 @@ function editEntry(player: Player, list: List, index?: number): void {
   const form = new ModalFormData().title(
     `${index === undefined ? "Add" : "Edit"} ${list.title}`,
   );
-  if (kind === "text" || kind === "item")
-    form.textField("Identifier", "ID or name", {
+  if (kind === "text" || kind === "item" || kind === "under")
+    form.textField(kind === "under" ? "Block ID" : "Identifier", "ID or name", {
+      defaultValue: old ?? "",
+    });
+  else if (kind === "source")
+    form.textField("Block ID or WATERLOGGED", "ID", {
       defaultValue: old ?? "",
     });
   else if (kind === "command") {
@@ -192,6 +202,11 @@ function editEntry(player: Player, list: List, index?: number): void {
       } else if (kind === "item") {
         if (!validId(first, "item")) return fail("Unknown item ID.");
         entry = normalizeId(first);
+      } else if (kind === "source" || kind === "under") {
+        if (kind === "source" && first.toUpperCase() === "WATERLOGGED")
+          entry = "WATERLOGGED";
+        else if (validId(first, "block")) entry = normalizeId(first);
+        else return fail("Unknown block ID.");
       } else if (kind === "command") {
         const cmd = String(values[1]).trim();
         if (!cmd || !(first === "*" || validId(first, "block")))

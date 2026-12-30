@@ -1,7 +1,7 @@
 import { system, world, GameMode } from "@minecraft/server";
 import type { Block, Player, ItemStack } from "@minecraft/server";
 import config from "./config-store";
-import customGenerator from "./custom-generator";
+import customGenerator from "./custom-store";
 import { registerConfigCommand } from "./config-ui";
 
 registerConfigCommand();

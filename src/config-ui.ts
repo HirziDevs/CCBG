@@ -3,6 +3,8 @@ import type { Player } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
 import { icons } from "./icons";
 import config, { loadConfig, resetSection, saveSection, sections, type Config, type ConfigSection } from "./config-store";
+import { loadCustom, resetCustom } from "./custom-store";
+import { showCustom } from "./custom-ui";
 import {
   listMenu,
   retryMain,
@@ -136,12 +138,15 @@ const groups: {
 ];
 function showMain(player: Player): void {
   loadConfig();
+  loadCustom();
   const form = new ActionFormData().title("CCBG settings");
   const actions: (() => void)[] = [];
   for (const group of groups) {
     form.button(`${group.title}\n§8${group.hint}`, group.icon);
     actions.push(() => showGroup(player, group.members[0]!));
   }
+  form.button("Custom generators\n§8Your own layouts", icons.custom);
+  actions.push(() => showCustom(player, () => showMain(player)));
   form.divider();
   form.button("Reset to defaults", icons.reset);
   actions.push(() => resetMenu(player));
@@ -314,9 +319,10 @@ function resetMenu(player: Player): void {
     .then((r) => {
       if (r.canceled || r.selection === undefined || r.selection === 2)
         return showMain(player);
-      if (r.selection === 1) return confirmReset(player, names);
+      if (r.selection === 1) return confirmReset(player, names, true);
       const picker = new ActionFormData().title("Choose section");
       names.forEach((n) => picker.button(sectionTitle(n), sectionIcons[n]));
+      picker.button("Custom generators", icons.custom);
       picker.divider();
       picker.button("Back", icons.back);
       picker
@@ -325,9 +331,11 @@ function resetMenu(player: Player): void {
           if (
             s.canceled ||
             s.selection === undefined ||
-            s.selection === names.length
+            s.selection > names.length
           )
             return resetMenu(player);
+          if (s.selection === names.length)
+            return confirmReset(player, [], true);
           const section = names[s.selection];
           if (section) confirmReset(player, [section]);
         })
@@ -338,18 +346,23 @@ function resetMenu(player: Player): void {
 function confirmReset(
   player: Player,
   targets: ConfigSection[],
+  customToo = false,
 ): void {
+  const what = !targets.length
+    ? "custom generators"
+    : customToo
+      ? "all settings"
+      : sectionTitle(targets[0]!);
   const form = new MessageFormData()
     .title("Confirm reset")
-    .body(
-      `Reset ${targets.length === names.length ? "all settings" : sectionTitle(targets[0] ?? "general")} to config.ts defaults?`,
-    )
+    .body(`Reset ${what} to the defaults in the pack?`)
     .button1("Reset")
     .button2("Cancel");
   form.show(player).then((r) => {
     if (r.canceled) return;
     if (r.selection === 0) {
       targets.forEach(resetSection);
+      if (customToo) resetCustom();
     }
     showMain(player);
   });
@@ -383,5 +396,6 @@ export function registerConfigCommand(): void {
   );
   world.afterEvents.worldLoad.subscribe(() => {
     loadConfig();
+    loadCustom();
   });
 }
