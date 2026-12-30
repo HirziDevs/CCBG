@@ -1,8 +1,18 @@
-import { BlockTypes, CommandPermissionLevel, CustomCommandStatus, EntityTypes, ItemTypes, system, world } from "@minecraft/server";
+import { CommandPermissionLevel, CustomCommandStatus, system, world } from "@minecraft/server";
 import type { Player } from "@minecraft/server";
 import { ActionFormData, MessageFormData, ModalFormData } from "@minecraft/server-ui";
-import { blockIcon, icons, mobIcon, toolIcon } from "./icons";
+import { icons } from "./icons";
 import config, { loadConfig, resetSection, saveSection, sections, type Config, type ConfigSection } from "./config-store";
+import {
+  listMenu,
+  retryMain,
+  schedule,
+  setHome,
+  showMenu,
+  state,
+  type List,
+  type ListKind,
+} from "./ui-common";
 
 const names: ConfigSection[] = [
   "general",
@@ -87,27 +97,6 @@ const listTitles: Record<string, string> = {
   commands: "Block commands",
 };
 const arr = (key: string): any[] => (config as any)[key];
-const retries = new WeakMap<Player, number>();
-function schedule(player: Player, task: () => void, tries = 0): void {
-  system.run(() => {
-    try {
-      task();
-    } catch (e) {
-      if (tries < 4)
-        system.runTimeout(() => schedule(player, task, tries + 1), 2);
-      else player.sendMessage(`§cCCBG form error: ${e}`);
-    }
-  });
-}
-function retryMain(player: Player): void {
-  const attempt = retries.get(player) ?? 0;
-  if (attempt >= 3 || !player.isValid) return;
-  retries.set(player, attempt + 1);
-  system.runTimeout(
-    () => schedule(player, () => showMain(player)),
-    2 + attempt,
-  );
-}
 const sectionIcons: Record<ConfigSection, string> = {
   general: icons.general,
   events: icons.events,
@@ -120,7 +109,6 @@ const sectionIcons: Record<ConfigSection, string> = {
   mobs: icons.mobs,
   commands: icons.commands,
 };
-const state = (on: boolean) => (on ? "§2On" : "§4Off");
 const groups: {
   title: string;
   hint: string;
@@ -146,20 +134,6 @@ const groups: {
     members: ["effects", "mobs", "commands"],
   },
 ];
-function showMenu(
-  player: Player,
-  form: ActionFormData,
-  actions: (() => void)[],
-): void {
-  form
-    .show(player)
-    .then((r) => {
-      retries.delete(player);
-      if (r.canceled || r.selection === undefined) return;
-      actions[r.selection]?.();
-    })
-    .catch(() => retryMain(player));
-}
 function showMain(player: Player): void {
   loadConfig();
   const form = new ActionFormData().title("CCBG settings");
@@ -215,7 +189,7 @@ function showSection(
 ): void {
   const keys = keysOf(section);
   if (isSingleList(section))
-    return listMenu(player, section, keys[0]!, notice);
+    return openList(player, section, keys[0]!, notice);
   if (!keys.some(isList)) return editFields(player, section);
   const form = new ActionFormData().title(sectionTitle(section));
   form.body(sectionHelp[section]);
@@ -227,7 +201,7 @@ function showSection(
         `${listTitle(key)} §8(${arr(key).length})`,
         listIcons[key],
       );
-      actions.push(() => listMenu(player, section, key));
+      actions.push(() => openList(player, section, key));
     } else {
       const on = (config as any)[key] as boolean;
       form.button(
@@ -295,222 +269,39 @@ function editFields(player: Player, section: ConfigSection): void {
     })
     .catch(() => retryMain(player));
 }
-function entryIcon(key: string, entry: any): string {
-  if (key === "tools") return toolIcon(entry);
-  if (key === "tags") return icons.tag;
-  if (key === "players") return icons.player;
-  if (key === "commands") return blockIcon(entry.block);
-  return key === "mobs"
-    ? mobIcon(entry.identifier)
-    : blockIcon(entry.identifier);
-}
-const pretty = (id: string) =>
-  id
-    .replace(/^minecraft:/, "")
-    .split("_")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-function entryText(key: string, entry: any): string {
-  if (key === "players" || key === "tags") return entry;
-  if (key === "tools") return pretty(entry);
-  if (key === "commands")
-    return `${entry.block === "*" ? "Any block" : pretty(entry.block)}\n§8${entry.command}`;
-  const total = arr(key).reduce((n, x) => n + Number(x.chance || 0), 0);
-  const percent = total ? ((entry.chance / total) * 100).toFixed(2) : "0.00";
-  return `${pretty(entry.identifier)}\n§8${percent}% (weight ${entry.chance})`;
-}
-function listMenu(
+const listKinds: Record<string, ListKind> = {
+  tags: "text",
+  players: "text",
+  tools: "item",
+  mobs: "mob",
+  commands: "command",
+};
+const requiredLists = [
+  "cobblestoneGeneratorblocks",
+  "basaltGeneratorblocks",
+  "overworld",
+  "nether",
+  "the_end",
+];
+function openList(
   player: Player,
   section: ConfigSection,
   key: string,
   notice = "",
 ): void {
-  const entries = arr(key);
-  const form = new ActionFormData().title(listTitle(key));
-  form.body(sectionHelp[section]);
-  if (notice) form.label(notice);
-  if (!entries.length) form.label("Nothing here yet.");
-  entries.forEach((entry) =>
-    form.button(entryText(key, entry).slice(0, 240), entryIcon(key, entry)),
-  );
-  form.divider();
-  form.button("Add entry", icons.add);
-  form.button("Back", icons.back);
-  form
-    .show(player)
-    .then((r) => {
-      if (r.canceled || r.selection === undefined) return;
-      if (r.selection < entries.length)
-        return entryMenu(player, section, key, r.selection);
-      if (r.selection === entries.length)
-        return editEntry(player, section, key);
-      if (isSingleList(section)) showGroup(player, section);
-      else showSection(player, section);
-    })
-    .catch(() => retryMain(player));
-}
-function entryMenu(
-  player: Player,
-  section: ConfigSection,
-  key: string,
-  index: number,
-): void {
-  const entry = arr(key)[index];
-  const form = new ActionFormData()
-    .title("List entry")
-    .body(entryText(key, entry))
-    .button("Edit", icons.edit)
-    .button("Remove", icons.remove)
-    .button("Back", icons.back);
-  form
-    .show(player)
-    .then((r) => {
-      if (r.canceled || r.selection === undefined || r.selection === 2)
-        return listMenu(player, section, key);
-      if (r.selection === 0) editEntry(player, section, key, index);
-      else {
-        const copy = [...arr(key)];
-        copy.splice(index, 1);
-        if (isBlockList(key) && !copy.length)
-          return listMenu(
-            player,
-            section,
-            key,
-            "§cAt least one block entry is required.",
-          );
-        persistList(player, section, key, copy);
-      }
-    })
-    .catch(() => retryMain(player));
-}
-function isBlockList(key: string): boolean {
-  return [
-    "cobblestoneGeneratorblocks",
-    "basaltGeneratorblocks",
-    "overworld",
-    "nether",
-    "the_end",
-  ].includes(key);
-}
-function normalizeId(input: string): string {
-  const id = input.trim().toLowerCase();
-  return id.includes(":") ? id : `minecraft:${id}`;
-}
-function validId(input: string, kind: "block" | "item" | "entity"): boolean {
-  const id = normalizeId(input);
-  try {
-    return kind === "block"
-      ? !!BlockTypes.get(id)
-      : kind === "item"
-        ? !!ItemTypes.get(id)
-        : !!EntityTypes.get(id);
-  } catch {
-    return false;
-  }
-}
-function editEntry(
-  player: Player,
-  section: ConfigSection,
-  key: string,
-  index?: number,
-): void {
-  const old: any = index === undefined ? undefined : arr(key)[index];
-  const form = new ModalFormData().title(
-    `${index === undefined ? "Add" : "Edit"} ${listTitle(key)}`,
-  );
-  const stringList = ["tools", "tags", "players"].includes(key);
-  const command = key === "commands";
-  if (stringList)
-    form.textField("Identifier", "ID or name", { defaultValue: old ?? "" });
-  else if (command) {
-    form.textField("Block ID or *", "* or block ID", {
-      defaultValue: old?.block ?? "",
-    });
-    form.textField("Command", "Command without slash", {
-      defaultValue: old?.command ?? "",
-    });
-  } else {
-    form.textField(key === "mobs" ? "Entity ID or nothing" : "Block ID", "ID", {
-      defaultValue: old?.identifier ?? "",
-    });
-    form.textField("Chance (positive number)", "Chance", {
-      defaultValue: old ? String(old.chance) : "1",
-    });
-  }
-  form.submitButton(index === undefined ? "Add entry" : "Save");
-  form
-    .show(player)
-    .then((r) => {
-      if (r.canceled || !r.formValues) return listMenu(player, section, key);
-      const values = r.formValues as any[];
-      let entry: any;
-      if (stringList) {
-        const id = String(values[0]).trim();
-        if (!id)
-          return listMenu(player, section, key, "§cValue cannot be empty.");
-        if (key === "tools" && !validId(id, "item"))
-          return listMenu(player, section, key, "§cUnknown item ID.");
-        entry = normalizeId(id);
-      } else if (command) {
-        const block = String(values[0]).trim();
-        const cmd = String(values[1]).trim();
-        if (!cmd || !(block === "*" || validId(block, "block")))
-          return listMenu(
-            player,
-            section,
-            key,
-            "§cEnter a valid block ID or * and a command.",
-          );
-        entry = {
-          block: block === "*" ? "*" : normalizeId(block),
-          command: cmd,
-        };
-      } else {
-        const id = String(values[0]).trim();
-        const chance = Number(values[1]);
-        const kind = key === "mobs" ? "entity" : "block";
-        if (
-          !(key === "mobs" && id.toLowerCase() === "nothing") &&
-          !validId(id, kind)
-        )
-          return listMenu(player, section, key, `§cUnknown ${kind} ID.`);
-        if (!Number.isFinite(chance) || chance <= 0)
-          return listMenu(
-            player,
-            section,
-            key,
-            "§cChance must be a positive number.",
-          );
-        entry = {
-          identifier:
-            key === "mobs" && id.toLowerCase() === "nothing"
-              ? "nothing"
-              : normalizeId(id),
-          chance,
-        };
-      }
-      const next = [...arr(key)];
-      if (index === undefined) next.push(entry);
-      else next[index] = entry;
-      if (isBlockList(key) && !next.length)
-        return listMenu(
-          player,
-          section,
-          key,
-          "§cAt least one block entry is required.",
-        );
-      persistList(player, section, key, next);
-    })
-    .catch(() => retryMain(player));
-}
-function persistList(
-  player: Player,
-  section: ConfigSection,
-  key: string,
-  value: any[],
-): void {
-  const error = saveSection(section, { [key]: value } as Partial<Config>);
-  listMenu(player, section, key, error ? `§c${error}` : "§aSaved.");
+  const list: List = {
+    kind: listKinds[key] ?? "block",
+    title: listTitle(key),
+    help: sectionHelp[section],
+    required: requiredLists.includes(key),
+    read: () => arr(key),
+    write: (next) => saveSection(section, { [key]: next } as Partial<Config>),
+    back: () =>
+      isSingleList(section)
+        ? showGroup(player, section)
+        : showSection(player, section),
+  };
+  listMenu(player, list, notice);
 }
 function resetMenu(player: Player): void {
   const form = new ActionFormData()
@@ -544,7 +335,10 @@ function resetMenu(player: Player): void {
     })
     .catch(() => retryMain(player));
 }
-function confirmReset(player: Player, targets: ConfigSection[]): void {
+function confirmReset(
+  player: Player,
+  targets: ConfigSection[],
+): void {
   const form = new MessageFormData()
     .title("Confirm reset")
     .body(
@@ -554,11 +348,14 @@ function confirmReset(player: Player, targets: ConfigSection[]): void {
     .button2("Cancel");
   form.show(player).then((r) => {
     if (r.canceled) return;
-    if (r.selection === 0) targets.forEach(resetSection);
+    if (r.selection === 0) {
+      targets.forEach(resetSection);
+    }
     showMain(player);
   });
 }
 export function registerConfigCommand(): void {
+  setHome(showMain);
   system.beforeEvents.startup.subscribe(({ customCommandRegistry }) =>
     customCommandRegistry.registerCommand(
       {
@@ -584,5 +381,7 @@ export function registerConfigCommand(): void {
       },
     ),
   );
-  world.afterEvents.worldLoad.subscribe(() => loadConfig());
+  world.afterEvents.worldLoad.subscribe(() => {
+    loadConfig();
+  });
 }
