@@ -1,2 +1,8 @@
+# Dependencies
 node_modules/
+
+# Generated build output
 scripts/
+
+# Generated distribution output
+dist/
