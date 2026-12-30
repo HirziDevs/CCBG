@@ -188,7 +188,7 @@ function editEntry(player: Player, list: List, index?: number): void {
       let entry: any;
       if (kind === "text") {
         if (!first) return fail("Value cannot be empty.");
-        entry = normalizeId(first);
+        entry = first;
       } else if (kind === "item") {
         if (!validId(first, "item")) return fail("Unknown item ID.");
         entry = normalizeId(first);
