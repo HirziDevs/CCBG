@@ -102,7 +102,8 @@ The main configuration covers:
 - Per-dimension generators
 - Custom generator layouts
 
-Operators can open the in-game configuration menu with `/ccbg:config`. Saved
+Operators can open the in-game configuration menu with `/ccbg:config`, including
+custom generators (add, edit, reorder, duplicate and delete). Saved
 settings are stored per section in world dynamic properties and override the
 matching values in `src/config.ts` until that section (or all settings) is reset
 from the menu. Closing a form without submitting does not save its changes.
