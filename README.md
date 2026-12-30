@@ -37,19 +37,15 @@ Build a normal generator, configure CCBG, and the addon handles it automatically
 - **No extra dependencies:** compatible with addons that do not replace `player.json`.
 
 ## Video and Screenshots
-<img width="1249" height="679" alt="ccbg_basalt" src="https://github.com/user-attachments/assets/a14bd1cc-d2e8-4836-860d-a48f9d5a7f53" />
-<img width="1249" height="679" alt="ccbg_cobblestone" src="https://github.com/user-attachments/assets/f4fabf38-6323-48f6-b9bf-0655f55cf545" />
 
-Check this video (click the image):
+<img width="555" alt="ccbg_basalt" src="https://github.com/user-attachments/assets/a14bd1cc-d2e8-4836-860d-a48f9d5a7f53" />
+<img width="555" alt="ccbg_cobblestone" src="https://github.com/user-attachments/assets/f4fabf38-6323-48f6-b9bf-0655f55cf545" />
+
+Youtube Video (click the image):
 
 <a href="https://www.youtube.com/watch?v=sDB8kqgZz1w">
   <img alt="CCBG YouTube preview" src="https://usercontent.catto.pictures/hirzi/37cfaf78-d0f6-4064-8ad7-ac29517567cb.png" width="555"/>
 </a>
-
-## Requirements
-
-- Minecraft Bedrock Edition 26.70 or newer.
-- The Beta APIs experiment is not required.
 
 ## Getting started
 
