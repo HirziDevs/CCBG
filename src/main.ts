@@ -318,40 +318,10 @@ function Generator(
       if (pendingRefills.has(refillKey)) return;
       pendingRefills.add(refillKey);
 
-      let itemLocation = location.y;
-
-      if (below.isAir) itemLocation = location.y - 1;
-      if (above.isAir) itemLocation = location.y + 1;
-
       system.runTimeout(
         () => {
           try {
             if (!getBlockIfAvailable(dimension, location)?.isAir) return;
-
-            if (config.teleportItemAndXP) {
-              if (
-                player &&
-                player.getGameMode() === GameMode.Survival &&
-                below.type.id !== "minecraft:hopper" &&
-                dimension.getEntities({
-                  location: location,
-                  maxDistance: 3,
-                  type: "minecraft:hopper_minecart",
-                }).length === 0
-              )
-                runOptional("Item teleport", () =>
-                  dimension.runCommand(
-                    `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`,
-                  ),
-                );
-
-              if (player && player.getGameMode() === GameMode.Survival)
-                runOptional("XP teleport", () =>
-                  dimension.runCommand(
-                    `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`,
-                  ),
-                );
-            }
 
           if (enableCommands && commands) {
             for (const command of commands) {
