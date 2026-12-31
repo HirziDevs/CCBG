@@ -9,7 +9,7 @@ Customize which blocks, ores and mobs your generators create, with support for c
 [![Minecraft Bedrock](https://img.shields.io/badge/Minecraft-Bedrock-62B47A?style=for-the-badge)](https://www.minecraft.net/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Script%20API-3178C6?style=for-the-badge&logo=typescript&logoColor=FFFFFF)](https://www.typescriptlang.org/)
 [![Version](https://img.shields.io/badge/version-1.4.0-blue?style=for-the-badge)](https://github.com/HirziDevs/CCBG/releases)
-![Minecraft Server API](https://img.shields.io/badge/Minecraft%20Server%20API-2.12.0-62B47A?style=for-the-badge)
+![Minecraft Server API](https://img.shields.io/badge/Minecraft%20Server%20API-2.1.0-62B47A?style=for-the-badge)
 
 [Documentation](https://docs.znproject.my.id/ccbg) · [Releases](https://github.com/HirziDevs/CCBG/releases) · [Discord](https://discord.znproject.my.id)
 

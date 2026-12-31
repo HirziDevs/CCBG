@@ -23,10 +23,11 @@
 	"author": "HirziDevs",
 	"license": "MIT",
 	"dependencies": {
-		"@minecraft/server": "2.12.0",
-		"@minecraft/server-ui": "2.4.0"
+		"@minecraft/server": "2.1.0",
+		"@minecraft/server-ui": "2.0.0"
 	},
 	"devDependencies": {
+		"@minecraft/common": "1.2.0",
 		"archiver": "^8.0.0",
 		"typescript": "^5.5.2"
 	},

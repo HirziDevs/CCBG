@@ -20,7 +20,14 @@ function getBlockIfAvailable(
   try {
     const { min, max } = dimension.heightRange;
     if (location.y < min || location.y > max) return undefined;
-    if (!dimension.isChunkLoaded(location)) return undefined;
+    const compatibleDimension = dimension as typeof dimension & {
+      isChunkLoaded?: (location: Block["location"]) => boolean;
+    };
+    if (
+      compatibleDimension.isChunkLoaded &&
+      !compatibleDimension.isChunkLoaded(location)
+    )
+      return undefined;
     return dimension.getBlock(location);
   } catch {
     return undefined;
