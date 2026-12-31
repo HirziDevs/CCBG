@@ -22,27 +22,27 @@ jobs:
 
       - name: Install dependencies and run build script
         run: |
-          echo "👨‍💻 Installing NPM Packages"
+          echo "Installing NPM Packages"
           npm install
 
-          echo "👨‍💻 Building the Code"
+          echo "Building the Code"
           npm run build
 
-          echo "✨ Done!"
+          echo "Done!"
 
       - name: Create ZIP file
         run: |
-          echo "📚 Creating ZIP file (excluding node_modules and other ZIP files)"
+          echo "Creating ZIP file (excluding node_modules and other ZIP files)"
           zip -r "CCBG_${{ github.event.release.tag_name }}.zip" . -x "node_modules/*" ".git/*" "src/*" ".github/*" "tsconfig.json" "README.md" "package.json" "package-lock.json" ".gitignore" "*.zip"
 
-          echo "✨ Done!"
+          echo "Done!"
 
       - name: Create MC Pack file
         run: |
-          echo "📚 Packaging to .mcpack from MC Pack File"
+          echo "Packaging to .mcpack from MC Pack File"
           cp "CCBG_${{ github.event.release.tag_name }}.zip" "CCBG_${{ github.event.release.tag_name }}.mcpack"
 
-          echo "✨ Done!"
+          echo "Done!"
 
       - name: Create MC Addon file
         run: cp "CCBG_${{ github.event.release.tag_name }}.mcpack" "CCBG_${{ github.event.release.tag_name }}.mcaddon"
@@ -92,5 +92,5 @@ jobs:
           curl --fail-with-body -sS \
             -H "X-Api-Token: $CF_API_TOKEN" \
             -F "metadata=<$RUNNER_TEMP/metadata.json" \
-            -F "file=@CCBG_$TAG.mcaddon" \
+            -F "file=@CCBG_$TAG.mcpack" \
             "https://$CF_HOST/api/projects/$CF_PROJECT_ID/upload-file"
