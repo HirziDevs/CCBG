@@ -1,6 +1,6 @@
 {
 	"name": "ccbg",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"description": "Customize your cobblestone and basalt generator with this addon! You can make your cobblestone and basalt generator spawn any block you want. By default, it spawns all Minecraft ores, including ancient debris, making it perfect for SkyBlock and other minigames that utilize cobblestone and basalt generators.",
 	"main": "main.js",
 	"scripts": {
