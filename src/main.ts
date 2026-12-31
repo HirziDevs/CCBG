@@ -412,19 +412,47 @@ world.afterEvents.blockExplode.subscribe((event) => {
 
 world.afterEvents.pistonActivate.subscribe((event) => {
   if (!config.piston) return;
-  const { dimension, location } = event.block;
+  const { dimension } = event.block;
+  const pistonBlock = event.piston.block;
+  const facing = Number(
+    pistonBlock.permutation.getState("facing_direction"),
+  );
+  const direction = [
+    { x: 0, y: -1, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 0, y: 0, z: -1 },
+    { x: 0, y: 0, z: 1 },
+    { x: -1, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  ][facing];
+  if (!direction) return;
 
-  const locations = [
-    getBlockIfAvailable(dimension, { x: location.x + 1, y: location.y, z: location.z }),
-    getBlockIfAvailable(dimension, { x: location.x - 1, y: location.y, z: location.z }),
-    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z + 1 }),
-    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z - 1 }),
-    getBlockIfAvailable(dimension, { x: location.x, y: location.y + 1, z: location.z }),
-    getBlockIfAvailable(dimension, { x: location.x, y: location.y - 1, z: location.z }),
-  ];
+  let attachedLocations: { x: number; y: number; z: number }[];
+  try {
+    attachedLocations = event.piston.getAttachedBlocksLocations();
+  } catch {
+    return;
+  }
 
-  for (const block of locations) {
-    if (!block) return;
-    if (block.isAir) Generator(2, block);
+  const candidates = new Map<string, { x: number; y: number; z: number }>();
+  for (const current of attachedLocations) {
+    const previous = event.isExpanding
+      ? {
+          x: current.x - direction.x,
+          y: current.y - direction.y,
+          z: current.z - direction.z,
+        }
+      : {
+          x: current.x + direction.x,
+          y: current.y + direction.y,
+          z: current.z + direction.z,
+        };
+    for (const location of [previous, current])
+      candidates.set(`${location.x},${location.y},${location.z}`, location);
+  }
+
+  for (const location of candidates.values()) {
+    const block = getBlockIfAvailable(dimension, location);
+    if (block?.isAir) Generator(2, block);
   }
 });
