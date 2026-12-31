@@ -64,8 +64,15 @@ export function saveSection(
   const candidate = copy(config) as Config;
   for (const key of sections[section])
     if (key in values) (candidate as any)[key] = (values as any)[key];
-  if (!validSection(section, candidate))
+  if (!validSection(section, candidate)) {
+    const chanceInput = sections[section].some((key) =>
+      Array.isArray((values as any)[key]) &&
+      (values as any)[key].some((item: any) => item && "chance" in item),
+    );
+    if (chanceInput)
+      return "Chances must be finite and positive, and their total must be finite.";
     return "Invalid values for this section.";
+  }
   const json = JSON.stringify(
     Object.fromEntries(
       sections[section].map((key) => [key, (candidate as any)[key]]),
@@ -133,6 +140,13 @@ function validSection(section: ConfigSection, value: Config): boolean {
           )
             return false;
         }
+        if (
+          "identifier" in baseline[0] &&
+          !Number.isFinite(
+            v.reduce((total: number, item: any) => total + item.chance, 0),
+          )
+        )
+          return false;
       }
       if (
         [

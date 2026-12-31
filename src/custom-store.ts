@@ -55,7 +55,8 @@ const weighted = (v: unknown) =>
       typeof x?.identifier === "string" &&
       Number.isFinite(x.chance) &&
       x.chance > 0,
-  );
+  ) &&
+  Number.isFinite(v.reduce((total, x) => total + x.chance, 0));
 function valid(g: CustomGenerator): boolean {
   return (
     [g.dimension, g.under_block, g.tags, g.players, g.tools].every(strings) &&
@@ -88,7 +89,14 @@ export function loadCustom(): void {
 }
 
 export function saveCustom(next: CustomConfig): string | undefined {
-  if (!next.generators.every(valid)) return "Invalid generator settings.";
+  if (!next.generators.every(valid)) {
+    const invalidChances = next.generators.some(
+      (g) => !weighted(g.blocks) || !weighted(g.mobs),
+    );
+    return invalidChances
+      ? "Chances must be finite and positive, and their total must be finite."
+      : "Invalid generator settings.";
+  }
   const json = JSON.stringify(next);
   if (encodeURIComponent(json).replace(/%[0-9A-F]{2}/g, "x").length > 32767)
     return "Custom generators are too large to save (maximum 32,767 bytes).";
