@@ -13,6 +13,19 @@ function runOptional(label: string, action: () => void): void {
     console.warn(`[CCBG] ${label} failed: ${error}`);
   }
 }
+function getBlockIfAvailable(
+  dimension: Block["dimension"],
+  location: Block["location"],
+): Block | undefined {
+  try {
+    const { min, max } = dimension.heightRange;
+    if (location.y < min || location.y > max) return undefined;
+    if (!dimension.isChunkLoaded(location)) return undefined;
+    return dimension.getBlock(location);
+  } catch {
+    return undefined;
+  }
+}
 
 function pickWeighted(entries: { identifier: string; chance: number }[]) {
   let roll =
@@ -41,12 +54,12 @@ function Generator(
   const { dimension, location } = generatorBlock;
 
   const locations = [
-    dimension.getBlock({ x: location.x + 1, y: location.y, z: location.z }),
-    dimension.getBlock({ x: location.x - 1, y: location.y, z: location.z }),
-    dimension.getBlock({ x: location.x, y: location.y, z: location.z + 1 }),
-    dimension.getBlock({ x: location.x, y: location.y, z: location.z - 1 }),
-    dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
-    dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x + 1, y: location.y, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x - 1, y: location.y, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z + 1 }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z - 1 }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y + 1, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y - 1, z: location.z }),
   ];
   const [east, west, south, north, above, below] = locations;
   if (!east || !west || !south || !north || !above || !below) return;
@@ -181,7 +194,7 @@ function Generator(
 
   if (below.type.id !== "minecraft:soul_soil") isBasaltGenerator = false;
 
-  if (!dimension.getBlock(location)!.isAir) {
+  if (!getBlockIfAvailable(dimension, location)?.isAir) {
     isCobblestoneGenerator = false;
     isBasaltGenerator = false;
     isCustomGenerator = false;
@@ -313,7 +326,7 @@ function Generator(
       system.runTimeout(
         () => {
           try {
-            if (!dimension.getBlock(location)?.isAir) return;
+            if (!getBlockIfAvailable(dimension, location)?.isAir) return;
 
             if (config.teleportItemAndXP) {
               if (
@@ -432,12 +445,12 @@ world.afterEvents.pistonActivate.subscribe((event) => {
   const { dimension, location } = event.block;
 
   const locations = [
-    dimension.getBlock({ x: location.x + 1, y: location.y, z: location.z }),
-    dimension.getBlock({ x: location.x - 1, y: location.y, z: location.z }),
-    dimension.getBlock({ x: location.x, y: location.y, z: location.z + 1 }),
-    dimension.getBlock({ x: location.x, y: location.y, z: location.z - 1 }),
-    dimension.getBlock({ x: location.x, y: location.y + 1, z: location.z }),
-    dimension.getBlock({ x: location.x, y: location.y - 1, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x + 1, y: location.y, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x - 1, y: location.y, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z + 1 }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y, z: location.z - 1 }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y + 1, z: location.z }),
+    getBlockIfAvailable(dimension, { x: location.x, y: location.y - 1, z: location.z }),
   ];
 
   for (const block of locations) {
