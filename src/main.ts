@@ -5,6 +5,7 @@ import customGenerator from "./custom-store";
 import { registerConfigCommand } from "./config-ui";
 
 registerConfigCommand();
+const pendingRefills = new Set<string>();
 
 function pickWeighted(entries: { identifier: string; chance: number }[]) {
   let roll =
@@ -293,6 +294,9 @@ function Generator(
 
     if (blocks.length > 0) {
       const selectedBlock = pickWeighted(blocks);
+      const refillKey = `${dimension.id}:${location.x},${location.y},${location.z}`;
+      if (pendingRefills.has(refillKey)) return;
+      pendingRefills.add(refillKey);
 
       let itemLocation = location.y;
 
@@ -301,6 +305,9 @@ function Generator(
 
       system.runTimeout(
         () => {
+          try {
+            if (!dimension.getBlock(location)?.isAir) return;
+
           if (config.teleportItemAndXP) {
             if (
               player &&
@@ -363,6 +370,9 @@ function Generator(
           dimension.runCommand(
             `setblock ${location.x} ${location.y} ${location.z} ${selectedBlock}`,
           );
+          } finally {
+            pendingRefills.delete(refillKey);
+          }
         },
         Math.max(0.1, config.delay) * 20,
       );
