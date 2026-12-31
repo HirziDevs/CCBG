@@ -10,13 +10,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Validate release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{0,99}$ ]]; then
+            echo "Invalid release tag format"
+            exit 1
+          fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
 
@@ -33,27 +42,27 @@ jobs:
       - name: Create ZIP file
         run: |
           echo "Creating ZIP file (excluding node_modules and other ZIP files)"
-          zip -r "CCBG_${{ github.event.release.tag_name }}.zip" . -x "node_modules/*" ".git/*" "src/*" ".github/*" "tsconfig.json" "README.md" "package.json" "package-lock.json" ".gitignore" "*.zip"
+          zip -r "CCBG_${RELEASE_TAG}.zip" . -x "node_modules/*" ".git/*" "src/*" ".github/*" "tsconfig.json" "README.md" "package.json" "package-lock.json" ".gitignore" "build-pack.js" "*.zip"
 
           echo "Done!"
 
       - name: Create MC Pack file
         run: |
           echo "Packaging to .mcpack from MC Pack File"
-          cp "CCBG_${{ github.event.release.tag_name }}.zip" "CCBG_${{ github.event.release.tag_name }}.mcpack"
+          cp "CCBG_${RELEASE_TAG}.zip" "CCBG_${RELEASE_TAG}.mcpack"
 
           echo "Done!"
 
       - name: Create MC Addon file
-        run: cp "CCBG_${{ github.event.release.tag_name }}.mcpack" "CCBG_${{ github.event.release.tag_name }}.mcaddon"
+        run: cp "CCBG_${RELEASE_TAG}.mcpack" "CCBG_${RELEASE_TAG}.mcaddon"
 
       - name: Create release assets
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@a06a81a03ee405af7f2048a818ed3f03bbf83c7b # v2.5.0
         with:
           files: |
-            CCBG_${{ github.event.release.tag_name }}.zip
-            CCBG_${{ github.event.release.tag_name }}.mcaddon
-            CCBG_${{ github.event.release.tag_name }}.mcpack
+            CCBG_${{ env.RELEASE_TAG }}.zip
+            CCBG_${{ env.RELEASE_TAG }}.mcaddon
+            CCBG_${{ env.RELEASE_TAG }}.mcpack
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -63,7 +72,7 @@ jobs:
           CF_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
           CF_GAME_VERSION_IDS: ${{ vars.CURSEFORGE_GAME_VERSION_IDS }}
           CF_HOST: ${{ vars.CURSEFORGE_HOST || 'minecraft-bedrock.curseforge.com' }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ env.RELEASE_TAG }}
           CHANGELOG: ${{ github.event.release.body }}
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
