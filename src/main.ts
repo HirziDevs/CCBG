@@ -6,6 +6,13 @@ import { registerConfigCommand } from "./config-ui";
 
 registerConfigCommand();
 const pendingRefills = new Set<string>();
+function runOptional(label: string, action: () => void): void {
+  try {
+    action();
+  } catch (error) {
+    console.warn(`[CCBG] ${label} failed: ${error}`);
+  }
+}
 
 function pickWeighted(entries: { identifier: string; chance: number }[]) {
   let roll =
@@ -308,26 +315,30 @@ function Generator(
           try {
             if (!dimension.getBlock(location)?.isAir) return;
 
-          if (config.teleportItemAndXP) {
-            if (
-              player &&
-              player.getGameMode() === GameMode.Survival &&
-              below.type.id !== "minecraft:hopper" &&
-              dimension.getEntities({
-                location: location,
-                maxDistance: 3,
-                type: "minecraft:hopper_minecart",
-              }).length === 0
-            )
-              dimension.runCommand(
-                `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`,
-              );
+            if (config.teleportItemAndXP) {
+              if (
+                player &&
+                player.getGameMode() === GameMode.Survival &&
+                below.type.id !== "minecraft:hopper" &&
+                dimension.getEntities({
+                  location: location,
+                  maxDistance: 3,
+                  type: "minecraft:hopper_minecart",
+                }).length === 0
+              )
+                runOptional("Item teleport", () =>
+                  dimension.runCommand(
+                    `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:item] ~~~`,
+                  ),
+                );
 
-            if (player && player.getGameMode() === GameMode.Survival)
-              dimension.runCommand(
-                `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`,
-              );
-          }
+              if (player && player.getGameMode() === GameMode.Survival)
+                runOptional("XP teleport", () =>
+                  dimension.runCommand(
+                    `execute positioned ${location.x} ${itemLocation} ${location.z} run tp @e[r=2,type=minecraft:xp_orb] ${player.location.x} ${player.location.y} ${player.location.z}`,
+                  ),
+                );
+            }
 
           if (enableCommands && commands) {
             for (const command of commands) {
@@ -336,37 +347,36 @@ function Generator(
                 player &&
                 (command.block === previousBlock || command.block === "*")
               )
-                dimension.runCommand(
-                  command.command.replaceAll("((PLAYER))", player.name),
+                runOptional("Configured command", () =>
+                  dimension.runCommand(
+                    command.command.replaceAll("((PLAYER))", player.name),
+                  ),
                 );
               else if (command.block === "*" && !previousBlock)
-                dimension.runCommand(command.command);
+                runOptional("Configured command", () =>
+                  dimension.runCommand(command.command),
+                );
             }
           }
           if (enableParticle && particle) {
-            dimension.spawnParticle(particle.toLowerCase(), {
-              x: location.x,
-              y: location.y + 1.5,
-              z: location.z,
-            });
-            dimension.spawnParticle(particle.toLowerCase(), {
-              x: location.x + 1,
-              y: location.y + 1.5,
-              z: location.z,
-            });
-            dimension.spawnParticle(particle.toLowerCase(), {
-              x: location.x + 1,
-              y: location.y + 1.5,
-              z: location.z + 1,
-            });
-            dimension.spawnParticle(particle.toLowerCase(), {
-              x: location.x,
-              y: location.y + 1.5,
-              z: location.z + 1,
-            });
+            for (const [x, z] of [
+              [location.x, location.z],
+              [location.x + 1, location.z],
+              [location.x + 1, location.z + 1],
+              [location.x, location.z + 1],
+            ])
+              runOptional("Particle", () =>
+                dimension.spawnParticle(particle.toLowerCase(), {
+                  x,
+                  y: location.y + 1.5,
+                  z,
+                }),
+              );
           }
           if (enableSound && sound)
-            dimension.playSound(sound.toLowerCase(), location);
+            runOptional("Sound", () =>
+              dimension.playSound(sound.toLowerCase(), location),
+            );
           dimension.runCommand(
             `setblock ${location.x} ${location.y} ${location.z} ${selectedBlock}`,
           );
